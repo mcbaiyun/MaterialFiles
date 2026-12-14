@@ -14,7 +14,8 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/two_line_list_item_height"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/two_line_list_item_height"
         android:paddingStart="?dialogPreferredPadding"
         android:paddingEnd="?dialogPreferredPadding"
         android:clipToPadding="false"
@@ -78,10 +79,8 @@
 
             <TextView
                 android:id="@+id/targetDescriptionText"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
                 android:textAppearance="?textAppearanceListItemSecondary"
                 android:textColor="?android:textColorSecondary" />
         </LinearLayout>
@@ -89,7 +88,8 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/two_line_list_item_height"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/two_line_list_item_height"
         android:layout_marginTop="-8dp"
         android:paddingStart="?dialogPreferredPadding"
         android:paddingEnd="?dialogPreferredPadding"
@@ -154,10 +154,8 @@
 
             <TextView
                 android:id="@+id/sourceDescriptionText"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
                 android:textAppearance="?textAppearanceListItemSecondary"
                 android:textColor="?android:textColorSecondary" />
         </LinearLayout>
@@ -237,4 +235,14 @@
         android:paddingBottom="8dp"
         android:text="@string/file_job_action_all"
         android:textAppearance="?textAppearanceListItem" />
+
+    <Button
+        android:id="@+id/skipSameButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="?dialogPreferredPadding"
+        android:layout_marginEnd="?dialogPreferredPadding"
+        android:layout_marginBottom="8dp"
+        android:text="@string/file_job_skip_all_identical"
+        android:visibility="gone" />
 </LinearLayout>

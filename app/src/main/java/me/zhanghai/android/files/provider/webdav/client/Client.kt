@@ -36,6 +36,7 @@ import me.zhanghai.android.files.app.okHttpClient
 import me.zhanghai.android.files.provider.common.LocalWatchService
 import me.zhanghai.android.files.provider.common.NotifyEntryModifiedOutputStream
 import me.zhanghai.android.files.provider.common.NotifyEntryModifiedSeekableByteChannel
+import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -132,6 +133,39 @@ object Client {
         } catch (e: IOException) {
             throw e.toDavException()
         }
+
+    fun fetchRemoteDigest(path: Java8Path, algorithm: String): Pair<Long, String?>? {
+        val webDavPath = path as? Path ?: return null
+        return try {
+            val headers = Headers.Builder().add("Want-Digest", algorithm).build()
+            DavResource(getClient(webDavPath.authority), webDavPath.url).headCompat(headers)
+                .use { response ->
+                    if (response.code != HttpURLConnection.HTTP_OK) {
+                        return null
+                    }
+                    val size = response.header("Content-Length")?.toLongOrNull() ?: return null
+                    val digest = response.header("Digest")?.let { parseDigestHeader(it, algorithm) }
+                    size to digest
+                }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun parseDigestHeader(header: String, algorithm: String): String? {
+        for (part in header.split(',')) {
+            val separator = part.indexOf('=')
+            if (separator <= 0) {
+                continue
+            }
+            val name = part.substring(0, separator).trim().trim('"')
+            if (!name.equals(algorithm, ignoreCase = true)) {
+                continue
+            }
+            return part.substring(separator + 1).trim().trim('"').lowercase()
+        }
+        return null
+    }
 
     @Throws(DavException::class)
     fun findCollectionMembers(path: Path): List<Path> =

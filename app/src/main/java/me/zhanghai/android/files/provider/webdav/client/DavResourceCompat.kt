@@ -35,6 +35,16 @@ fun DavResource.getCompat(accept: String, headers: Headers?): InputStream =
     get(accept, headers).also { checkStatus(it) }.body!!.byteStream()
 
 @Throws(DavException::class, IOException::class)
+fun DavResource.headCompat(headers: Headers? = null): Response =
+    followRedirects {
+        val request = Request.Builder().head().url(location)
+        if (headers != null) {
+            request.headers(headers)
+        }
+        httpClient.newCall(request.build()).execute()
+    }.also { checkStatus(it) }
+
+@Throws(DavException::class, IOException::class)
 fun DavResource.getRangeCompat(
     accept: String,
     offset: Long,

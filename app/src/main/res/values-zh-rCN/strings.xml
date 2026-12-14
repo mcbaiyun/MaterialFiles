@@ -169,6 +169,9 @@
     <string name="file_job_merge_source_name">合并</string>
     <string name="file_job_conflict_show_name">为目标选择新的名称</string>
     <string name="file_job_conflict_name_hint">新名称</string>
+    <string name="file_job_skip_all_identical">跳过所有相同的文件</string>
+    <string name="file_job_conflict_hash_format">%1$s：%2$s</string>
+    <string name="file_job_conflict_hash_not_computed">未计算（大小不同）</string>
     <string name="file_job_archive_error_title_format">压缩“%1$s”时发生错误</string>
     <string name="file_job_archive_error_message_format">将文件压缩进“%1$s”时发生错误。\n%2$s</string>
     <string name="file_job_copy_error_title_format">复制“%1$s”时发生错误</string>
@@ -633,6 +636,28 @@
     <string name="settings_show_pdf_thumbnail_pre_28_title">显示 PDF 文档缩略图</string>
     <string name="settings_show_pdf_thumbnail_pre_28_summary">可能导致应用在旧版 Android 上不稳定</string>
     <string name="settings_read_remote_files_for_thumbnail_title">读取远程文件以显示缩略图</string>
+    <string name="settings_copy_move_skip_hidden_files_title">复制/移动时跳过隐藏文件</string>
+    <string name="settings_copy_move_skip_hidden_files_summary">不处理隐藏文件和文件夹</string>
+
+    <string name="settings_webdav_hash_dedup_title">WebDAV 哈希去重</string>
+    <string name="settings_webdav_hash_algorithm_title">哈希算法</string>
+    <string-array name="settings_webdav_hash_algorithm_entries">
+        <item>Adler-32</item>
+        <item>CRC-32</item>
+        <item>MD5</item>
+        <item>SHA-1</item>
+        <item>SHA-256</item>
+        <item>SHA-512</item>
+    </string-array>
+    <string name="settings_webdav_hash_compare_mode_title">对比模式</string>
+    <string-array name="settings_webdav_hash_compare_mode_entries">
+        <item>仅对比哈希</item>
+        <item>对比哈希和大小</item>
+    </string-array>
+    <string name="settings_webdav_hash_skip_delete_source_title">跳过时删除本地文件</string>
+    <string name="settings_webdav_hash_skip_delete_source_summary">适用于移动任务；默认关闭</string>
+    <string name="settings_webdav_hash_auto_skip_title">始终自动跳过相同的文件</string>
+    <string name="settings_webdav_hash_auto_skip_summary">开启后，本地到 WebDAV 的相同文件将直接跳过，不显示冲突对话框</string>
 
     <string name="about_title">关于</string>
     <string name="about_version_title">版本</string>

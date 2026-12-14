@@ -82,4 +82,27 @@
     <bool name="pref_visible_show_pdf_thumbnail_pre_28">true</bool>
     <string name="pref_key_read_remote_files_for_thumbnail">key_read_remote_files_for_thumbnail</string>
     <bool name="pref_default_value_read_remote_files_for_thumbnail">true</bool>
+    <string name="pref_key_copy_move_skip_hidden_files">key_copy_move_skip_hidden_files</string>
+    <bool name="pref_default_value_copy_move_skip_hidden_files">false</bool>
+
+    <string name="pref_key_webdav_hash_algorithm">key_webdav_hash_algorithm</string>
+    <string name="pref_default_value_webdav_hash_algorithm">0</string>
+    <string-array name="pref_entry_values_webdav_hash_algorithm">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+    </string-array>
+    <string name="pref_key_webdav_hash_compare_mode">key_webdav_hash_compare_mode</string>
+    <string name="pref_default_value_webdav_hash_compare_mode">1</string>
+    <string-array name="pref_entry_values_webdav_hash_compare_mode">
+        <item>0</item>
+        <item>1</item>
+    </string-array>
+    <string name="pref_key_webdav_hash_skip_delete_source">key_webdav_hash_skip_delete_source</string>
+    <bool name="pref_default_value_webdav_hash_skip_delete_source">false</bool>
+    <string name="pref_key_webdav_hash_auto_skip">key_webdav_hash_auto_skip</string>
+    <bool name="pref_default_value_webdav_hash_auto_skip">false</bool>
 </resources>

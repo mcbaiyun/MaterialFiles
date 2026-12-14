@@ -18,6 +18,8 @@ import me.zhanghai.android.files.filelist.OpenApkDefaultAction
 import me.zhanghai.android.files.navigation.BookmarkDirectory
 import me.zhanghai.android.files.navigation.StandardDirectorySettings
 import me.zhanghai.android.files.provider.root.RootStrategy
+import me.zhanghai.android.files.provider.webdav.client.WebDavHashAlgorithm
+import me.zhanghai.android.files.provider.webdav.client.WebDavHashCompareMode
 import me.zhanghai.android.files.storage.FileSystemRoot
 import me.zhanghai.android.files.storage.PrimaryStorageVolume
 import me.zhanghai.android.files.storage.Storage
@@ -180,5 +182,37 @@ object Settings {
         BooleanSettingLiveData(
             R.string.pref_key_read_remote_files_for_thumbnail,
             R.bool.pref_default_value_read_remote_files_for_thumbnail
+        )
+
+    val COPY_MOVE_SKIP_HIDDEN_FILES: SettingLiveData<Boolean> =
+        BooleanSettingLiveData(
+            R.string.pref_key_copy_move_skip_hidden_files,
+            R.bool.pref_default_value_copy_move_skip_hidden_files
+        )
+
+    val WEBDAV_HASH_ALGORITHM: SettingLiveData<WebDavHashAlgorithm> =
+        EnumSettingLiveData(
+            R.string.pref_key_webdav_hash_algorithm,
+            R.string.pref_default_value_webdav_hash_algorithm,
+            WebDavHashAlgorithm::class.java
+        )
+
+    val WEBDAV_HASH_COMPARE_MODE: SettingLiveData<WebDavHashCompareMode> =
+        EnumSettingLiveData(
+            R.string.pref_key_webdav_hash_compare_mode,
+            R.string.pref_default_value_webdav_hash_compare_mode,
+            WebDavHashCompareMode::class.java
+        )
+
+    val WEBDAV_HASH_SKIP_DELETE_SOURCE: SettingLiveData<Boolean> =
+        BooleanSettingLiveData(
+            R.string.pref_key_webdav_hash_skip_delete_source,
+            R.bool.pref_default_value_webdav_hash_skip_delete_source
+        )
+
+    val WEBDAV_HASH_AUTO_SKIP: SettingLiveData<Boolean> =
+        BooleanSettingLiveData(
+            R.string.pref_key_webdav_hash_auto_skip,
+            R.bool.pref_default_value_webdav_hash_auto_skip
         )
 }

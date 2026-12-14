@@ -82,6 +82,12 @@
             android:entryValues="@array/pref_entry_values_root_strategy"
             app:useSimpleSummaryProvider="true" />
 
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_copy_move_skip_hidden_files"
+            android:title="@string/settings_copy_move_skip_hidden_files_title"
+            android:summary="@string/settings_copy_move_skip_hidden_files_summary"
+            android:defaultValue="@bool/pref_default_value_copy_move_skip_hidden_files" />
+
         <me.zhanghai.android.files.settings.CharsetPreference
             android:key="@string/pref_key_archive_file_name_encoding"
             android:title="@string/settings_archive_file_name_encoding_title"
@@ -107,5 +113,36 @@
             android:key="@string/pref_key_read_remote_files_for_thumbnail"
             android:title="@string/settings_read_remote_files_for_thumbnail_title"
             android:defaultValue="@bool/pref_default_value_read_remote_files_for_thumbnail" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/settings_webdav_hash_dedup_title">
+
+        <rikka.preference.SimpleMenuPreference
+            android:key="@string/pref_key_webdav_hash_algorithm"
+            android:title="@string/settings_webdav_hash_algorithm_title"
+            android:defaultValue="@string/pref_default_value_webdav_hash_algorithm"
+            android:entries="@array/settings_webdav_hash_algorithm_entries"
+            android:entryValues="@array/pref_entry_values_webdav_hash_algorithm"
+            app:useSimpleSummaryProvider="true" />
+
+        <rikka.preference.SimpleMenuPreference
+            android:key="@string/pref_key_webdav_hash_compare_mode"
+            android:title="@string/settings_webdav_hash_compare_mode_title"
+            android:defaultValue="@string/pref_default_value_webdav_hash_compare_mode"
+            android:entries="@array/settings_webdav_hash_compare_mode_entries"
+            android:entryValues="@array/pref_entry_values_webdav_hash_compare_mode"
+            app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_webdav_hash_skip_delete_source"
+            android:title="@string/settings_webdav_hash_skip_delete_source_title"
+            android:summary="@string/settings_webdav_hash_skip_delete_source_summary"
+            android:defaultValue="@bool/pref_default_value_webdav_hash_skip_delete_source" />
+
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_webdav_hash_auto_skip"
+            android:title="@string/settings_webdav_hash_auto_skip_title"
+            android:summary="@string/settings_webdav_hash_auto_skip_summary"
+            android:defaultValue="@bool/pref_default_value_webdav_hash_auto_skip" />
     </PreferenceCategory>
 </PreferenceScreen>

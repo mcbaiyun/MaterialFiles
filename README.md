@@ -1,5 +1,15 @@
 # Material Files
 
+This project is a fork of https://github.com/zhanghai/MaterialFiles
+(GPL-3.0). Modifications in this fork add WebDAV hash-based dedup
+skip for local→remote copy/move tasks, and a switch to skip hidden files
+during copy/move.
+
+The original project was created by Hai Zhang (zhanghai). Full credit for the
+outstanding original code base belongs to him and the original contributors.
+This fork retains the original LICENSE unchanged and distributes all of its
+modifications under the same GNU General Public License v3.0 (GPL-3.0).
+
 [本文中文版](README_zh-CN.md)
 
 [![Android CI status](https://github.com/zhanghai/MaterialFiles/workflows/Android%20CI/badge.svg)](https://github.com/zhanghai/MaterialFiles/actions) [![GitHub release](https://img.shields.io/github/v/release/zhanghai/MaterialFiles)](https://github.com/zhanghai/MaterialFiles/releases) [![License](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
@@ -23,6 +33,13 @@ An open source Material Design file manager, for Android 5.0+.
 - Root support: View and manage files with root access.
 - Archive support: View, extract and create common compressed files.
 - NAS support: View and manage files on FTP, SFTP, SMB and WebDAV servers.
+- WebDAV hash-based dedup: On local→WebDAV copy/move conflicts, the digest is always compared with the remote file. When they match, the file is skipped automatically if auto-skip is enabled; otherwise the normal conflict dialog is shown with an extra “Skip all identical files” option. Configure it under Settings → WebDAV hash-based dedup:
+  - Hash algorithm: Adler-32 (default), CRC-32, MD5, SHA-1, SHA-256 or SHA-512.
+  - Comparison mode: hash only, or hash and size (default). Adler-32 and CRC-32 always force hash-and-size mode because of their higher collision risk.
+  - Delete local file when skipped: applies to move tasks, off by default.
+  - Always auto-skip identical files: off by default. Off still compares hashes, but asks you what to do; on skips identical files without showing the conflict dialog. “Skip all identical files” in the dialog enables that behavior for the rest of the current task.
+  - The remote digest is read with a per-file `HEAD` request carrying `Want-Digest`; PROPFIND is not used for hash discovery. If the server does not return a usable `Digest` header, the normal conflict flow is used. The conflict dialog shows the computed digest for both files (when available).
+- Skip hidden files when copying or moving: a new switch under Settings → Behavior. When enabled, hidden files and folders (such as Huawei's `.Gallery2`) are not processed by copy/move tasks. Off by default.
 - Themes: Customizable UI colors, plus night mode with optional true black.
 - Linux-aware: Like [Nautilus](https://apps.gnome.org/Nautilus/), knows symbolic links, file permissions and SELinux context.
 - Robust: Uses Linux system calls under the hood, not yet another [`ls` parser](https://news.ycombinator.com/item?id=7994720).
@@ -63,6 +80,19 @@ Thank you if you choose to include Material Files in your custom ROM! However si
 - Please make sure this app can be uninstalled or at least disabled. Some users may not want this app for a variety of reasons, and get very upset when they can't remove it.
 
 - Please avoid conflict with the Play/F-Droid version of this app. App stores cannot update apps signed with a different certificate, so you can either ship an APK that's signed by me (or F-Droid) so that users will be able to update it on Play/F-Droid, or fork this project and rename the package name when you need to sign the APK with a different certificate and potentially making other changes.
+
+## Acknowledgements
+
+The original Material Files project and its author, Hai Zhang (zhanghai), are the
+source of the outstanding code base this fork is built upon; our changes are only
+a small set of additions on top of it.
+
+Thanks to simpleWebDAV for serving as a protocol reference while developing the
+WebDAV hash-based dedup feature. No code from simpleWebDAV is included in this
+project.
+
+All modifications in this fork are distributed under the same GPL-3.0 license as
+the original project, and the original LICENSE file is kept unchanged.
 
 ## License
 

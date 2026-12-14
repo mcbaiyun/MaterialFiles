@@ -72,10 +72,13 @@ import me.zhanghai.android.files.provider.common.getFileStore
 import me.zhanghai.android.files.provider.common.getMode
 import me.zhanghai.android.files.provider.common.getPath
 import me.zhanghai.android.files.provider.common.isDirectory
+import me.zhanghai.android.files.provider.common.isHidden
 import me.zhanghai.android.files.provider.common.moveTo
 import me.zhanghai.android.files.provider.common.newByteChannel
 import me.zhanghai.android.files.provider.common.newDirectoryStream
+import me.zhanghai.android.files.provider.common.newInputStream
 import me.zhanghai.android.files.provider.common.newOutputStream
+import me.zhanghai.android.files.provider.common.provider
 import me.zhanghai.android.files.provider.common.readAttributes
 import me.zhanghai.android.files.provider.common.resolveForeign
 import me.zhanghai.android.files.provider.common.restoreSeLinuxContext
@@ -86,6 +89,11 @@ import me.zhanghai.android.files.provider.common.setSeLinuxContext
 import me.zhanghai.android.files.provider.common.toByteString
 import me.zhanghai.android.files.provider.common.toModeString
 import me.zhanghai.android.files.provider.linux.isLinuxPath
+import me.zhanghai.android.files.provider.webdav.WebDavFileSystemProvider
+import me.zhanghai.android.files.provider.webdav.client.Client
+import me.zhanghai.android.files.provider.webdav.client.WebDavHashAlgorithm
+import me.zhanghai.android.files.provider.webdav.client.WebDavHashCompareMode
+import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.util.asFileName
 import me.zhanghai.android.files.util.createInstallPackageIntent
 import me.zhanghai.android.files.util.createIntent
@@ -95,6 +103,8 @@ import me.zhanghai.android.files.util.getQuantityString
 import me.zhanghai.android.files.util.putArgs
 import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.util.toEnumSet
+import me.zhanghai.android.files.util.toHexString
+import me.zhanghai.android.files.util.valueCompat
 import me.zhanghai.android.files.util.withChooser
 
 fun FileJob.getString(@StringRes stringRes: Int): String {
@@ -547,7 +557,10 @@ private class ErrorResult(
 private fun FileJob.showConflictDialog(
     sourceFile: FileItem,
     targetFile: FileItem,
-    type: CopyMoveType
+    type: CopyMoveType,
+    hashIdentical: Boolean,
+    targetHashText: String?,
+    sourceHashText: String?
 ): ConflictResult =
     try {
         runBlocking {
@@ -555,7 +568,8 @@ private fun FileJob.showConflictDialog(
                 BackgroundActivityStarter.startActivity(
                     FileJobConflictDialogActivity::class.createIntent().putArgs(
                         FileJobConflictDialogFragment.Args(
-                            sourceFile, targetFile, type
+                            sourceFile, targetFile, type, hashIdentical, targetHashText,
+                            sourceHashText
                         ) { action, name, all ->
                             continuation.resume(ConflictResult(action, name, all))
                         }
@@ -592,6 +606,107 @@ private class ConflictResult(
     val isAll: Boolean
 )
 
+private fun FileJob.shouldSkipHidden(path: Path): Boolean =
+    Settings.COPY_MOVE_SKIP_HIDDEN_FILES.valueCompat && path.isHidden
+
+private fun FileJob.skipHidden(path: Path, type: CopyMoveType, transferInfo: TransferInfo) {
+    if (path.isDirectory(LinkOption.NOFOLLOW_LINKS)) {
+        transferInfo.skipFileIgnoringSize()
+    } else {
+        transferInfo.skipFile(path)
+    }
+    postCopyMoveNotification(transferInfo, path, type)
+}
+
+private fun isLocalToWebDav(source: Path, target: Path): Boolean =
+    source.isLinuxPath && target.provider === WebDavFileSystemProvider
+
+private fun FileJob.computeLocalDigest(
+    path: Path,
+    algorithm: WebDavHashAlgorithm
+): String? =
+    try {
+        val digest = algorithm.createMessageDigest()
+        path.newInputStream().use { inputStream ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                throwIfInterrupted()
+                val readSize = inputStream.read(buffer)
+                if (readSize == -1) {
+                    break
+                }
+                digest.update(buffer, 0, readSize)
+            }
+        }
+        digest.digest().toHexString().lowercase()
+    } catch (e: InterruptedIOException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+private data class WebDavHashInfo(
+    val remoteDigest: String,
+    val localDigest: String?,
+    val identical: Boolean
+)
+
+private fun FileJob.compareRemoteHash(
+    source: Path,
+    target: Path,
+    localSize: Long
+): WebDavHashInfo? {
+    if (!isLocalToWebDav(source, target)) {
+        return null
+    }
+    val algorithm = Settings.WEBDAV_HASH_ALGORITHM.valueCompat
+    val remoteDigest = Client.fetchRemoteDigest(target, algorithm.wantDigestName) ?: return null
+    val (remoteSize, digest) = remoteDigest
+    if (digest.isNullOrEmpty()) {
+        return null
+    }
+    if (Settings.WEBDAV_HASH_COMPARE_MODE.valueCompat == WebDavHashCompareMode.HASH_AND_SIZE &&
+        remoteSize != localSize) {
+        return WebDavHashInfo(digest, null, false)
+    }
+    val localDigest = computeLocalDigest(source, algorithm)
+        ?: return WebDavHashInfo(digest, null, false)
+    return WebDavHashInfo(digest, localDigest, localDigest.equals(digest, ignoreCase = true))
+}
+
+private fun FileJob.isRemoteHashIdentical(
+    source: Path,
+    target: Path,
+    localSize: Long
+): Boolean = compareRemoteHash(source, target, localSize)?.identical == true
+
+private fun FileJob.formatHashText(hash: String?): String {
+    if (hash == null) {
+        return getString(R.string.file_job_conflict_hash_not_computed)
+    }
+    val algorithm = Settings.WEBDAV_HASH_ALGORITHM.valueCompat
+    return getString(R.string.file_job_conflict_hash_format, algorithm.displayName, hash)
+}
+
+private fun shouldAutoSkipIdentical(actionAllInfo: ActionAllInfo): Boolean =
+    Settings.WEBDAV_HASH_AUTO_SKIP.valueCompat || actionAllInfo.skipIfHashEqual
+
+private fun FileJob.skipByWebDavHash(
+    source: Path,
+    type: CopyMoveType,
+    transferInfo: TransferInfo
+) {
+    transferInfo.skipFile(source)
+    postCopyMoveNotification(transferInfo, source, type)
+    if (type == CopyMoveType.MOVE && Settings.WEBDAV_HASH_SKIP_DELETE_SOURCE.valueCompat) {
+        try {
+            source.deleteIfExists()
+        } catch (e: IOException) {
+            // Keep the source file if deleting it fails.
+        }
+    }
+}
+
 private class ActionAllInfo(
     var skipCopyMoveIntoItself: Boolean = false,
     var skipCopyMoveOverItself: Boolean = false,
@@ -599,6 +714,7 @@ private class ActionAllInfo(
     var replace: Boolean = false,
     var skipMerge: Boolean = false,
     var skipReplace: Boolean = false,
+    var skipIfHashEqual: Boolean = false,
     var skipCopyMoveError: Boolean = false,
     var skipDeleteError: Boolean = false,
     var skipRestoreSeLinuxContextError: Boolean = false,
@@ -744,6 +860,14 @@ class CopyFileJob(private val sources: List<Path>, private val targetDirectory: 
         val transferInfo = TransferInfo(scanInfo, targetDirectory)
         val actionAllInfo = ActionAllInfo()
         for (source in sources) {
+            if (shouldSkipHidden(source)) {
+                skipHidden(
+                    source, if (isExtract) CopyMoveType.EXTRACT else CopyMoveType.COPY,
+                    transferInfo
+                )
+                throwIfInterrupted()
+                continue
+            }
             val target = if (source.parent == targetDirectory) {
                 getTargetPathForDuplicate(source)
             } else {
@@ -762,12 +886,17 @@ class CopyFileJob(private val sources: List<Path>, private val targetDirectory: 
         transferInfo: TransferInfo,
         actionAllInfo: ActionAllInfo
     ) {
+        val type = if (isExtract) CopyMoveType.EXTRACT else CopyMoveType.COPY
         Files.walkFileTree(source, object : SimpleFileVisitor<Path>() {
             @Throws(IOException::class)
             override fun preVisitDirectory(
                 directory: Path,
                 attributes: BasicFileAttributes
             ): FileVisitResult {
+                if (shouldSkipHidden(directory)) {
+                    skipHidden(directory, type, transferInfo)
+                    return FileVisitResult.SKIP_SUBTREE
+                }
                 val directoryInTarget = target.resolveForeign(source.relativize(directory))
                 val copied = copy(
                     directory, directoryInTarget, isExtract, transferInfo, actionAllInfo
@@ -778,6 +907,10 @@ class CopyFileJob(private val sources: List<Path>, private val targetDirectory: 
 
             @Throws(IOException::class)
             override fun visitFile(file: Path, attributes: BasicFileAttributes): FileVisitResult {
+                if (shouldSkipHidden(file)) {
+                    skipHidden(file, type, transferInfo)
+                    return FileVisitResult.CONTINUE
+                }
                 val fileInTarget = target.resolveForeign(source.relativize(file))
                 copy(file, fileInTarget, isExtract, transferInfo, actionAllInfo)
                 throwIfInterrupted()
@@ -1069,7 +1202,12 @@ class MoveFileJob(private val sources: List<Path>, private val targetDirectory: 
     @Throws(IOException::class)
     override fun run() {
         val sourcesToMove = mutableListOf<Path>()
+        val hiddenSources = mutableListOf<Path>()
         for (source in sources) {
+            if (shouldSkipHidden(source)) {
+                hiddenSources.add(source)
+                continue
+            }
             val target = targetDirectory.resolveForeign(source.fileName)
             try {
                 moveAtomically(source, target)
@@ -1080,8 +1218,11 @@ class MoveFileJob(private val sources: List<Path>, private val targetDirectory: 
             }
             throwIfInterrupted()
         }
-        val scanInfo = scan(sourcesToMove, R.plurals.file_job_move_scan_notification_title_format)
+        val scanInfo = scan(sources, R.plurals.file_job_move_scan_notification_title_format)
         val transferInfo = TransferInfo(scanInfo, targetDirectory)
+        for (source in hiddenSources) {
+            skipHidden(source, CopyMoveType.MOVE, transferInfo)
+        }
         val actionAllInfo = ActionAllInfo()
         for (source in sourcesToMove) {
             val target = targetDirectory.resolveForeign(source.fileName)
@@ -1103,6 +1244,10 @@ class MoveFileJob(private val sources: List<Path>, private val targetDirectory: 
                 directory: Path,
                 attributes: BasicFileAttributes
             ): FileVisitResult {
+                if (this@MoveFileJob.shouldSkipHidden(directory)) {
+                    this@MoveFileJob.skipHidden(directory, CopyMoveType.MOVE, transferInfo)
+                    return FileVisitResult.SKIP_SUBTREE
+                }
                 val directoryInTarget = target.resolveForeign(source.relativize(directory))
                 try {
                     moveAtomically(directory, directoryInTarget)
@@ -1120,7 +1265,18 @@ class MoveFileJob(private val sources: List<Path>, private val targetDirectory: 
 
             @Throws(IOException::class)
             override fun visitFile(file: Path, attributes: BasicFileAttributes): FileVisitResult {
+                if (this@MoveFileJob.shouldSkipHidden(file)) {
+                    this@MoveFileJob.skipHidden(file, CopyMoveType.MOVE, transferInfo)
+                    return FileVisitResult.CONTINUE
+                }
                 val fileInTarget = target.resolveForeign(source.relativize(file))
+                if (fileInTarget.exists(LinkOption.NOFOLLOW_LINKS) &&
+                    this@MoveFileJob.isRemoteHashIdentical(
+                        file, fileInTarget, attributes.size()
+                    ) && shouldAutoSkipIdentical(actionAllInfo)) {
+                    this@MoveFileJob.skipByWebDavHash(file, CopyMoveType.MOVE, transferInfo)
+                    return FileVisitResult.CONTINUE
+                }
                 try {
                     moveAtomically(file, fileInTarget)
                     throwIfInterrupted()
@@ -1308,6 +1464,16 @@ private fun FileJob.copyOrMove(
                 throw e
             }
             val isMerge = sourceIsDirectory && targetIsDirectory
+            val hashInfo = if (!isMerge) {
+                compareRemoteHash(source, target, sourceFile.attributesNoFollowLinks.size())
+            } else {
+                null
+            }
+            val hashIdentical = hashInfo?.identical == true
+            if (hashIdentical && shouldAutoSkipIdentical(actionAllInfo)) {
+                skipByWebDavHash(source, type, transferInfo)
+                return false
+            }
             if (isMerge && actionAllInfo.merge) {
                 transferInfo.addTransferredFile(target)
                 postCopyMoveNotification(transferInfo, source, type)
@@ -1322,7 +1488,11 @@ private fun FileJob.copyOrMove(
                 postCopyMoveNotification(transferInfo, source, type)
                 return false
             }
-            val result = showConflictDialog(sourceFile, targetFile, type)
+            val result = showConflictDialog(
+                sourceFile, targetFile, type, hashIdentical,
+                hashInfo?.let { formatHashText(it.remoteDigest) },
+                hashInfo?.let { formatHashText(it.localDigest) }
+            )
             return when (result.action) {
                 FileJobConflictAction.MERGE_OR_REPLACE -> {
                     if (result.isAll) {
@@ -1357,6 +1527,11 @@ private fun FileJob.copyOrMove(
                     }
                     transferInfo.skipFile(source)
                     postCopyMoveNotification(transferInfo, source, type)
+                    false
+                }
+                FileJobConflictAction.SKIP_IF_HASH_EQUAL -> {
+                    actionAllInfo.skipIfHashEqual = true
+                    skipByWebDavHash(source, type, transferInfo)
                     false
                 }
                 FileJobConflictAction.CANCELED -> {

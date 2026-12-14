@@ -9,6 +9,7 @@ enum class FileJobConflictAction {
     MERGE_OR_REPLACE,
     RENAME,
     SKIP,
+    SKIP_IF_HASH_EQUAL,
     CANCEL,
     CANCELED
 }

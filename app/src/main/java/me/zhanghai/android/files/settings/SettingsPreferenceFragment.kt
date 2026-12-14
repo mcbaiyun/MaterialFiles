@@ -7,12 +7,17 @@ package me.zhanghai.android.files.settings
 
 import android.os.Build
 import android.os.Bundle
+import androidx.preference.ListPreference
+import androidx.preference.Preference
 import me.zhanghai.android.files.R
+import me.zhanghai.android.files.provider.webdav.client.WebDavHashAlgorithm
+import me.zhanghai.android.files.provider.webdav.client.WebDavHashCompareMode
 import me.zhanghai.android.files.theme.custom.CustomThemeHelper
 import me.zhanghai.android.files.theme.custom.ThemeColor
 import me.zhanghai.android.files.theme.night.NightMode
 import me.zhanghai.android.files.theme.night.NightModeHelper
 import me.zhanghai.android.files.ui.PreferenceFragmentCompat
+import me.zhanghai.android.files.util.valueCompat
 
 class SettingsPreferenceFragment : PreferenceFragmentCompat() {
     private lateinit var localePreference: LocalePreference
@@ -27,6 +32,32 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                 activity.setApplicationLocalesPre33(locales)
             }
         }
+        installWebDavHashAlgorithmListener()
+    }
+
+    private fun installWebDavHashAlgorithmListener() {
+        val algorithmPreference = preferenceScreen.findPreference<Preference>(
+            getString(R.string.pref_key_webdav_hash_algorithm)
+        ) ?: return
+        val comparePreference = preferenceScreen.findPreference<ListPreference>(
+            getString(R.string.pref_key_webdav_hash_compare_mode)
+        )
+        algorithmPreference.onPreferenceChangeListener =
+            Preference.OnPreferenceChangeListener { _, newValue ->
+                val ordinal = (newValue as? String)?.toIntOrNull()
+                if (ordinal == WebDavHashAlgorithm.ADLER32.ordinal ||
+                    ordinal == WebDavHashAlgorithm.CRC32.ordinal) {
+                    if (Settings.WEBDAV_HASH_COMPARE_MODE.valueCompat ==
+                        WebDavHashCompareMode.HASH_ONLY) {
+                        Settings.WEBDAV_HASH_COMPARE_MODE.putValue(
+                            WebDavHashCompareMode.HASH_AND_SIZE
+                        )
+                        comparePreference?.value =
+                            WebDavHashCompareMode.HASH_AND_SIZE.ordinal.toString()
+                    }
+                }
+                true
+            }
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {

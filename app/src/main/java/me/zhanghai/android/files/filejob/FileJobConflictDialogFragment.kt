@@ -89,7 +89,7 @@ class FileJobConflictDialogFragment : AppCompatDialogFragment() {
                 bindFileItem(
                     targetFile, binding.targetIconImage, binding.targetThumbnailImage,
                     binding.targetAppIconBadgeImage, binding.targetBadgeImage,
-                    binding.targetDescriptionText
+                    binding.targetDescriptionText, args.targetHashText
                 )
                 binding.sourceNameText.setText(
                     if (isMerge) {
@@ -101,7 +101,7 @@ class FileJobConflictDialogFragment : AppCompatDialogFragment() {
                 bindFileItem(
                     sourceFile, binding.sourceIconImage, binding.sourceThumbnailImage,
                     binding.sourceAppIconBadgeImage, binding.sourceBadgeImage,
-                    binding.sourceDescriptionText
+                    binding.sourceDescriptionText, args.sourceHashText
                 )
                 binding.showNameLayout.setOnClickListener {
                     val visible = !binding.nameLayout.isVisible
@@ -134,6 +134,12 @@ class FileJobConflictDialogFragment : AppCompatDialogFragment() {
                 if (savedInstanceState != null) {
                     binding.allCheck.isChecked = savedInstanceState.getState<State>().isAllChecked
                 }
+                binding.skipSameButton.setText(R.string.file_job_skip_all_identical)
+                binding.skipSameButton.isVisible = args.canSkipIdentical
+                binding.skipSameButton.setOnClickListener {
+                    notifyListenerOnce(FileJobConflictAction.SKIP_IF_HASH_EQUAL, null, true)
+                    finish()
+                }
             }
             .setPositiveButton(positiveButtonRes, ::onDialogButtonClick)
             .setNegativeButton(R.string.skip, ::onDialogButtonClick)
@@ -152,7 +158,8 @@ class FileJobConflictDialogFragment : AppCompatDialogFragment() {
         thumbnailImage: ImageView,
         appIconBadgeImage: ImageView,
         badgeImage: ImageView,
-        descriptionText: TextView
+        descriptionText: TextView,
+        hashText: String?
     ) {
         val path = file.path
         iconImage.apply {
@@ -205,7 +212,11 @@ class FileJobConflictDialogFragment : AppCompatDialogFragment() {
             .formatShort(descriptionText.context)
         val size = attributes.fileSize.formatHumanReadable(descriptionText.context)
         val descriptionSeparator = getString(R.string.file_item_description_separator)
-        descriptionText.text = listOf(lastModificationTime, size).joinToString(descriptionSeparator)
+        val descriptions = mutableListOf(lastModificationTime, size)
+        if (hashText != null) {
+            descriptions += hashText
+        }
+        descriptionText.text = descriptions.joinToString(descriptionSeparator)
     }
 
     private fun onDialogButtonClick(dialog: DialogInterface, which: Int) {
@@ -319,6 +330,9 @@ class FileJobConflictDialogFragment : AppCompatDialogFragment() {
         val sourceFile: FileItem,
         val targetFile: FileItem,
         val type: CopyMoveType,
+        val canSkipIdentical: Boolean,
+        val targetHashText: String?,
+        val sourceHashText: String?,
         val listener: @WriteWith<ListenerParceler>()
         (FileJobConflictAction, String?, Boolean) -> Unit
     ) : ParcelableArgs {

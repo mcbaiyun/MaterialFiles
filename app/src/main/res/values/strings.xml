@@ -193,6 +193,9 @@
     <string name="file_job_merge_source_name">Merge with</string>
     <string name="file_job_conflict_show_name">Select a new name for the destination</string>
     <string name="file_job_conflict_name_hint">New name</string>
+    <string name="file_job_skip_all_identical">Skip all identical files</string>
+    <string name="file_job_conflict_hash_format">%1$s: %2$s</string>
+    <string name="file_job_conflict_hash_not_computed">Not computed (size differs)</string>
     <string name="file_job_archive_error_title_format">Error while compressing “%1$s”</string>
     <string name="file_job_archive_error_message_format">There was an error compressing the file into “%1$s”.\n%2$s</string>
     <string name="file_job_copy_error_title_format">Error while copying “%1$s”</string>
@@ -793,6 +796,28 @@
     <string name="settings_show_pdf_thumbnail_pre_28_title">Show thumbnail for PDF documents</string>
     <string name="settings_show_pdf_thumbnail_pre_28_summary">Might make the app unstable on older versions of Android</string>
     <string name="settings_read_remote_files_for_thumbnail_title">Read remote files for thumbnail</string>
+    <string name="settings_copy_move_skip_hidden_files_title">Skip hidden files when copying or moving</string>
+    <string name="settings_copy_move_skip_hidden_files_summary">Do not process hidden files and folders</string>
+
+    <string name="settings_webdav_hash_dedup_title">WebDAV hash-based dedup</string>
+    <string name="settings_webdav_hash_algorithm_title">Hash algorithm</string>
+    <string-array name="settings_webdav_hash_algorithm_entries">
+        <item>Adler-32</item>
+        <item>CRC-32</item>
+        <item>MD5</item>
+        <item>SHA-1</item>
+        <item>SHA-256</item>
+        <item>SHA-512</item>
+    </string-array>
+    <string name="settings_webdav_hash_compare_mode_title">Comparison mode</string>
+    <string-array name="settings_webdav_hash_compare_mode_entries">
+        <item>Hash only</item>
+        <item>Hash and size</item>
+    </string-array>
+    <string name="settings_webdav_hash_skip_delete_source_title">Delete local file when skipped</string>
+    <string name="settings_webdav_hash_skip_delete_source_summary">Applies to move tasks; off by default</string>
+    <string name="settings_webdav_hash_auto_skip_title">Always auto-skip identical files</string>
+    <string name="settings_webdav_hash_auto_skip_summary">Skip identical local to WebDAV files without showing the conflict dialog</string>
 
     <string name="about_title">About</string>
     <string name="about_version_title">Version</string>

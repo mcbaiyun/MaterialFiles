@@ -1,5 +1,13 @@
 # Material Files
 
+本项目派生自 https://github.com/zhanghai/MaterialFiles
+（GPL-3.0）。本派生版本增加了本地→WebDAV 复制/移动任务的哈希去重跳过功能，
+以及复制/移动时跳过隐藏文件的开关。
+
+原项目由 Hai Zhang（zhanghai）创建，杰出的原始代码与全部贡献应归功于原作者及原项目贡献者。
+本派生版本完整保留原 LICENSE 文件，并以与原项目相同的 GNU General Public License v3.0
+（GPL-3.0）发布所有修改。
+
 [![Android CI 状态](https://github.com/zhanghai/MaterialFiles/workflows/Android%20CI/badge.svg)](https://github.com/zhanghai/MaterialFiles/actions) [![GitHub 发行版](https://img.shields.io/github/v/release/zhanghai/MaterialFiles)](https://github.com/zhanghai/MaterialFiles/releases) [![许可证](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
 
 一个开源的 Material Design 文件管理器，适用于 Android 5.0+。
@@ -21,6 +29,13 @@
 - Root 支持：使用 root 权限查看和管理文件。
 - 压缩文件支持：查看、提取和创建常见的压缩文件。
 - NAS 支持：查看和管理 FTP、SFTP、SMB 和 WebDAV 服务器上的文件。
+- WebDAV 哈希去重：本地→WebDAV 复制/移动发生冲突时，始终比对本地与远程文件的哈希。哈希相同时，若开启“始终自动跳过相同的文件”则直接跳过；否则显示冲突对话框，并提供“跳过所有相同的文件”选项。可在“设置 → WebDAV 哈希去重”中配置：
+  - 哈希算法：Adler-32（默认）、CRC-32、MD5、SHA-1、SHA-256、SHA-512。
+  - 对比模式：仅对比哈希、对比哈希和大小（默认）。Adler-32 与 CRC-32 碰撞风险较高，会强制使用“对比哈希和大小”。
+  - 跳过时删除本地文件：仅适用于移动任务，默认关闭。
+  - 始终自动跳过相同的文件：默认关闭。关闭时仍会比对哈希，只是会询问你的选择；开启后相同文件直接跳过，不再显示冲突对话框。
+  - 远程哈希通过逐文件 `HEAD` 请求携带 `Want-Digest` 获取；不通过 PROPFIND 建立哈希索引。服务器未返回可用的 `Digest` 头时，自动回退到原有冲突流程。冲突对话框会显示双方文件的哈希值（在可用时）。
+- 复制/移动时跳过隐藏文件：在“设置 → 行为”中新增开关。开启后，复制/移动任务不会处理隐藏文件和文件夹（例如华为的 `.Gallery2`）。默认关闭。
 - 主题：可定制的界面颜色，以及可选纯黑的夜间模式。
 - Linux 友好：类似 [Nautilus](https://wiki.gnome.org/action/show/Apps/Files)，支持符号链接、文件权限和 SELinux 上下文。
 - 健壮性：使用 Linux 系统调用实现，而不是另一个 [`ls` 解析器](https://news.ycombinator.com/item?id=7994720)。
@@ -61,6 +76,16 @@
 - 请确保这个应用可以被卸载或至少禁用。某些用户可能出于各种原因不想要这个应用，并且会在发现无法移除这个应用时十分恼火。
 
 - 请避免和这个应用的 Play/F-Droid 版本冲突。应用商店无法更新使用了不同证书进行签名的应用，所以您可以预置一个由我（或 F-Droid）签名的 APK 以使用户能够在 Play 或 F-Droid 上更新这个应用；或者如果您需要使用其他的证书进行签名（并进行其他更改），请复刻本项目并重命名它的软件包名。
+
+## 致谢
+
+原 Material Files 项目及其作者 Hai Zhang（zhanghai）是本派生版本所依托的杰出代码基础的来源，
+本项目的全部改动只是在其上做的小幅增量。感谢原作者及原项目贡献者的卓越工作。
+
+感谢 simpleWebDAV 在开发 WebDAV 哈希去重功能时作为协议参考。本项目未包含其任何代码。
+
+本派生版本的所有修改均以与原项目相同的 GPL-3.0 许可证发布，并完整保留原 LICENSE 文件，
+遵守原项目的许可证条款。
 
 ## 许可证
 
